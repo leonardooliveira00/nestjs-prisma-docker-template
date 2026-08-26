@@ -1,0 +1,28 @@
+# syntax=docker/dockerfile:1
+
+# Comments are provided throughout this file to help you get started.
+# If you need more help, visit the Dockerfile reference guide at
+# https://docs.docker.com/go/dockerfile-reference/
+
+# Development stage: install all dependencies, compile TypeScript, and
+# serve with hot-reload. Used directly in development via compose.yaml.
+FROM node:24-alpine
+
+WORKDIR /app
+
+# Once you create a package-lock.json by running npm install locally, switch to npm ci and bind both files:
+RUN --mount=type=cache,target=/root/.npm \
+    --mount=type=bind,source=package.json,target=package.json \
+    --mount=type=bind,source=package-lock.json,target=package-lock.json \
+    npm ci
+
+# Copy the source code into the container and compile TypeScript.
+COPY . .
+
+RUN npm run build
+
+# Expose the port that the application listens on.
+EXPOSE 3000
+
+# Run the application in development mode.
+CMD ["npm", "run", "start:dev"]

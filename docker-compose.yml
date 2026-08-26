@@ -1,0 +1,64 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: dockerfile.dev
+
+    container_name: newsflow-api
+
+    ports:
+      - '3000:3000'
+
+    environment:
+      DATABASE_URL: postgresql://newsflow:newsflow@postgres:5432/newsflow
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    develop:
+      watch:
+        - action: sync
+          path: ./src
+          target: /app/src
+
+        - action: sync
+          path: ./prisma
+          target: /app/prisma
+
+        - action: sync
+          path: ./prisma.config.ts
+          target: /app/prisma.config.ts
+
+        - action: rebuild
+          path: package.json
+
+        - action: rebuild
+          path: package-lock.json
+
+  postgres:
+    image: postgres:18
+
+    container_name: newsflow-postgres
+
+    restart: unless-stopped
+
+    ports:
+      - '5432:5432'
+
+    environment:
+      POSTGRES_USER: newsflow
+      POSTGRES_PASSWORD: newsflow
+      POSTGRES_DB: newsflow
+
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U newsflow -d newsflow']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
